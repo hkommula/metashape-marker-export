@@ -1,0 +1,35 @@
+import os
+import Metashape
+
+doc = Metashape.app.document
+chunk = doc.chunk
+
+if not chunk:
+    print("Please open a project with an active chunk.")
+else:
+    path = Metashape.app.getSaveFileName("Specify output file area:", "Text files (*.txt);;CSV files (*.csv)")
+    
+    if path:
+        with open(path, "w") as f:
+            # Header
+            f.write("Marker_Name,Image_Name,Pixel_X,Pixel_Y,Image_Path\n")
+            
+            for marker in chunk.markers:
+                # Loop through all cameras in the chunk to see where this marker is placed
+                for camera in chunk.cameras:
+                    # Get the specific projection for this camera
+                    projection = marker.projections[camera]
+                    
+                    # If the projection exists, it means the marker is placed on this image
+                    if projection is not None:
+                        img_name = camera.label
+                        img_path = camera.photo.path
+                        
+                        # Extract the 2D x and y coordinates safely
+                        pixel_x = projection.coord[0]
+                        pixel_y = projection.coord[1]
+                        
+                        # Write data row
+                        f.write(f"{marker.label},{img_name},{pixel_x:.2f},{pixel_y:.2f},{img_path}\n")
+                        
+        print("Export finished successfully!")
